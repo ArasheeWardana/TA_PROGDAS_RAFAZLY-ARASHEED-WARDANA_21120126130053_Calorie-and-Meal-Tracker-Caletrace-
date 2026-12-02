@@ -22,7 +22,8 @@ class User:
             bmr = (10 * self.__berat) + (6.25 * self.__tinggi) - (5 * self.__usia) + 5
         else:
             bmr = (10 * self.__berat) + (6.25 * self.__tinggi) - (5 * self.__usia) - 161
-        return round(bmr * 1.375, 1)
+        return round(bmr*1.375, 1)
+        
 
 
 class Meal:
@@ -49,8 +50,12 @@ class CalorieTrackerApp:
         self.current_user = None
         self.target_kalori = 0.0
 
-        
-        self.riwayat_stack = []
+        self.hari_aktif = "Hari 1"
+        self.data_harian = {
+            "Hari 1": [],
+            "Hari 2": []
+        }
+        self.riwayat_stack = self.data_harian[self.hari_aktif]
         self.jadwal_queue = deque()
         self.slot_inputs = {}
 
@@ -111,7 +116,6 @@ class CalorieTrackerApp:
             tinggi = float(self.entry_tinggi.get())
             usia = int(self.entry_usia.get())
             gender = self.combo_gender.get()
-
         
             if not nama or berat <= 0 or tinggi <= 0 or usia <= 0:
                 raise ValueError
@@ -137,6 +141,11 @@ class CalorieTrackerApp:
         self.lbl_sapaan.pack(anchor="w")
         self.lbl_sub = tk.Label(top_frame, text="Target Harian Aktif", font=("Arial", 10), fg="gray")
         self.lbl_sub.pack(anchor="w")
+
+        self.combo_hari = ttk.Combobox(top_frame, values=["Hari 1", "Hari 2","Hari 3"],state="readonly",width=10)
+        self.combo_hari.current(0)
+        self.combo_hari.place(x=1250,y=2)
+        self.combo_hari.bind("<<Combobox selected>>", self.ganti_hari)
 
         btn_back = tk.Button(top_frame, text="← Ubah Profil", command=lambda: self.show_page(self.page1))
         btn_back.pack(anchor="e")
@@ -192,10 +201,14 @@ class CalorieTrackerApp:
         
         btn_undo = tk.Button(header_hist, text="↺ Undo", bg="#E0E0E0", relief="flat", command=self.undo_aksi)
         btn_undo.pack(side="right")
-
+        
         self.listbox_riwayat = tk.Listbox(hist_frame, height=8, font=("Arial", 10))
         self.listbox_riwayat.pack(fill="both", expand=True)
 
+    def ganti_hari(self, event=None):
+        self.hari_aktif = self.combo_hari.get()
+        self.riwayat_stack = self.data_harian[self.hari_aktif]
+        self.perbarui_dashboard()
     
     def tambah_makanan(self, kategori: str):
         txt_menu, txt_kal = self.slot_inputs[kategori]
@@ -231,7 +244,7 @@ class CalorieTrackerApp:
         messagebox.showinfo("Undo Berhasil", f"Dibatalkan: {item_dihapus.info()}")
 
     def perbarui_dashboard(self):
-    
+        self.lbl_sub.config(text=f"Target: {self.target_kalori} kkal/hari  •  Catatan {self.hari_aktif}")
         self.listbox_riwayat.delete(0, tk.END)
         total = 0.0
 
